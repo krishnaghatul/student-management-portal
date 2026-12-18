@@ -25,6 +25,25 @@ pipeline {
                 '''
             }
         }
+
+        stage('Deploy to Application EC2') {
+            steps {
+                sshagent(credentials: ['app-server-ssh']) {
+                    sh '''
+                        ssh -o StrictHostKeyChecking=no ubuntu@172.31.28.136 '
+                            cd /home/ubuntu/student-management-portal &&
+                            git pull origin main &&
+                            docker build -t student-management:v1 . &&
+                            docker rm -f student-portal || true
+                        '
+
+                        ssh -o StrictHostKeyChecking=no ubuntu@172.31.28.136 '
+                            docker run -d --name student-portal -p 80:5000 student-management:v1
+                        '
+                    '''
+                }
+            }
+        }
     }
 
     post {
